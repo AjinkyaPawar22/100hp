@@ -29,8 +29,8 @@ GLYPHS = {
 }
 
 PALETTE = {
-    "k": "#1c1f3a", "w": "#fffdf3", "b": "#2f7fe0", "r": "#e8394d", "y": "#ffc933",
-    "g": "#35b84b", "o": "#f07f2b", "p": "#ffb3a7", "c": "#ffffff", "s": "#d6ecfa",
+    "k": "#2a1a4a", "w": "#fffdf3", "b": "#3b8df5", "r": "#f0305a", "y": "#ffc933",
+    "g": "#35b84b", "o": "#f07f2b", "p": "#ffb8c6", "c": "#ffffff", "s": "#d6ecfa",
 }
 
 HERO_TOP = (
@@ -50,8 +50,8 @@ FACES = {
     "bad": ("kwwbwwwwwwwwwwwk", LINE, SMILE),
 }
 HEART = (
-    "..kk...kk..", ".kggk.kggk.", "kgcggkggggk", "kgcgggggggk", "kgggggggggk",
-    ".kgggggggk.", "..kgggggk..", "...kgggk...", "....kgk....", ".....k.....",
+    "..kk...kk..", ".krrk.krrk.", "krprrkrrrrk", "krprrrrrrrk", "krrrrrrrrrk",
+    ".krrrrrrrk.", "..krrrrrk..", "...krrrk...", "....krk....", ".....k.....",
 )
 CLOUD = (
     "......cccc......", "....cccccccc....", "..cccccccccccc..", "cccccccccccccccc",

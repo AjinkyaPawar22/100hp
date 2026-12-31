@@ -86,6 +86,13 @@ class Pages(unittest.TestCase):
             self.request(url="example.com", lang="ja")
         scan.assert_called_once()
 
+    def test_check_again_skips_the_cache(self):
+        with mock.patch.object(app, "scan", return_value=report(dmarc=())) as scan:
+            _, body = self.request(url="example.com")
+            self.assertIn("url=example.com&amp;fresh=1", body)
+            self.request(url="example.com", fresh="1")
+        self.assertEqual(scan.call_count, 2)
+
     def test_rate_limit(self):
         with mock.patch.object(app, "scan", return_value=report()):
             statuses = [self.request(url=f"site{i}.com")[0].status for i in range(11)]

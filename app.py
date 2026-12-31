@@ -124,7 +124,8 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, render_page(lang, url))
             return
 
-        report = report_cache.get(url)
+        # "Check again" sends fresh=1, so a fix shows up straight away.
+        report = None if "fresh" in query else report_cache.get(url)
         if report is None:
             if not rate_limiter.allow(self.visitor()):
                 self.respond(429, render_page(lang, url, error=text("error_rate", lang)),

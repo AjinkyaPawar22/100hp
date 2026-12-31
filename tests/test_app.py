@@ -65,7 +65,12 @@ class Pages(unittest.TestCase):
         with mock.patch.object(app, "scan", return_value=report()):
             _, body = self.request(url="b.com")
         self.assertIn('<details class="folded card" open>', body)
-        self.assertNotIn("data-copy-fixes", body)
+        self.assertNotIn("data-copy-from", body)
+
+    def test_theme_loads_before_the_styles(self):
+        _, body = self.request()
+        self.assertLess(body.index("/static/theme.js"), body.index("/static/styles.css"))
+        self.assertIn("data-theme-switch", body)
 
     def test_input_is_escaped(self):
         _, body = self.request(url='"><script>alert(1)</script>{{FOOTER}}')

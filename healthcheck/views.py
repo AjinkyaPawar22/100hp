@@ -8,13 +8,15 @@ from pathlib import Path
 
 from .checks import CHECKS, FAIL, GROUPS, PASS, UNKNOWN, WARN
 from .guides import guide
+from .handoff import ai_prompt, developer_text
 from .i18n import LANGUAGES, check_text, detail, text
-from .pixels import cloud, heart, hero, lettering
+from .pixels import cloud, heart, hero, lettering, theme_icons
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_FILES = {
     "styles.css": "text/css; charset=utf-8",
     "app.js": "text/javascript; charset=utf-8",
+    "theme.js": "text/javascript; charset=utf-8",
     "favicon.svg": "image/svg+xml",
     "ground.svg": "image/svg+xml",
 }
@@ -172,19 +174,6 @@ def again_html(url, lang):
     return f'<a class="ghost" href="/?{esc(query)}" data-check-again>{esc(text("check_again", lang))}</a>'
 
 
-def handoff_text(report, lang):
-    """Plain-text fix list to send to a developer. The page adds the report link."""
-    lines = [
-        text("handoff_title", lang, host=urllib.parse.urlsplit(report.url).hostname),
-        text("handoff_score", lang, score=report.score),
-    ]
-    for number, result in enumerate(report.issues, 1):
-        name, _, fix = check_text(result.id, lang)
-        lines += ["", f"{number}. {name} ({text(result.check.owner, lang)})",
-                  f"   {detail(result, lang)}", f"   {fix}"]
-    return "\n".join([*lines, "", text("handoff_report", lang)])
-
-
 def checks_html(report, lang, url):
     """Problems first and open; everything else folded away."""
     domain = report.domain or "example.com"
@@ -204,10 +193,19 @@ def checks_html(report, lang, url):
     </label>
   </div>
   <ul class="checks card">{items(report.issues)}</ul>
-  <div class="handoff">
-    {again_html(url, lang)}
-    <button type="button" class="block-button" data-needs-js hidden data-copy-fixes data-copied="{esc(text('copied', lang))}">{esc(text('copy_fixes', lang))}</button>
-    <pre id="handoff-text" hidden>{esc(handoff_text(report, lang))}</pre>
+  <div class="again">{again_html(url, lang)}</div>
+</section>
+<section class="help card" data-needs-js hidden>
+  {hero("good")}
+  <div>
+    <h2>{esc(text('help_title', lang))}</h2>
+    <p>{esc(text('help_text', lang))}</p>
+    <div class="help-buttons">
+      <button type="button" class="block-button" data-copy-from="ai-text" data-copied="{esc(text('copied_ai', lang))}">{esc(text('copy_ai', lang))}</button>
+      <button type="button" class="ghost" data-copy-from="developer-text" data-copied="{esc(text('copied', lang))}">{esc(text('copy_fixes', lang))}</button>
+    </div>
+    <pre id="ai-text" data-unknown-platform="{esc(text('ai_platform_unknown', lang))}" hidden>{esc(ai_prompt(report, lang))}</pre>
+    <pre id="developer-text" hidden>{esc(developer_text(report, lang))}</pre>
   </div>
 </section>"""
     else:
@@ -269,6 +267,8 @@ def render_page(lang, url="", report=None, error=""):
         "SITE_NAME": esc(name),
         "LOGO": heart() + lettering(name),
         "HERO": hero("good"),
+        "THEME_SWITCH": esc(text("theme_switch", lang)),
+        "THEME_ICONS": theme_icons(),
         "TITLE": esc(text("title", lang)),
         "META_DESCRIPTION": esc(text("meta_description", lang)),
         "ROBOTS": '<meta name="robots" content="noindex">' if url else "",

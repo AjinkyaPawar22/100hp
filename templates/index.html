@@ -13,13 +13,17 @@
 <meta property="og:description" content="{{META_DESCRIPTION}}">
 <meta property="og:type" content="website">
 <link rel="icon" href="/static/favicon.svg?v={{ASSET_VERSION}}" type="image/svg+xml">
+<script src="/static/theme.js?v={{ASSET_VERSION}}"></script>
 <link rel="stylesheet" href="/static/styles.css?v={{ASSET_VERSION}}">
 <script src="/static/app.js?v={{ASSET_VERSION}}" defer></script>
 </head>
 <body class="{{BODY_CLASS}}">
 <header class="topbar wrap">
   <a class="brand" href="/?lang={{LANG}}">{{LOGO}} <span class="tagline">{{TITLE}}</span></a>
-  <nav class="languages" aria-label="{{LANGUAGE}}">{{LANGUAGE_LINKS}}</nav>
+  <div class="settings">
+    <nav class="languages" aria-label="{{LANGUAGE}}">{{LANGUAGE_LINKS}}</nav>
+    <button type="button" class="theme" data-theme-switch data-needs-js hidden aria-label="{{THEME_SWITCH}}" title="{{THEME_SWITCH}}">{{THEME_ICONS}}</button>
+  </div>
 </header>
 <main>
 <div class="wrap stage">

@@ -63,6 +63,7 @@ No extra Python packages are needed for this MVP.
 - `healthcheck/checks.py`: the 11 checks (no network, easy to test)
 - `healthcheck/report.py`: runs a scan, then works out score, grade and priorities
 - `healthcheck/i18n.py`, `healthcheck/guides.py`: English and Japanese text
+- `healthcheck/handoff.py`: fix list for a developer and AI-ready report
 - `healthcheck/pixels.py`: original pixel art and lettering, drawn as SVG
 - `healthcheck/views.py`, `templates/`, `static/`: the web page
 

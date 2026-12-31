@@ -45,9 +45,10 @@ class PublicHosts(unittest.TestCase):
                 network.resolve_public("example.com")
 
     def test_not_found(self):
-        with mock.patch("socket.getaddrinfo", side_effect=socket.gaierror):
-            with self.assertRaises(HostNotFound):
-                network.resolve_public("missing.example")
+        for error in (socket.gaierror, OSError(16, "Device or resource busy")):
+            with self.subTest(error), mock.patch("socket.getaddrinfo", side_effect=error):
+                with self.assertRaises(HostNotFound):
+                    network.resolve_public("missing.example")
 
     def test_connects_to_the_checked_address(self):
         with dns("93.184.215.14") as lookup, mock.patch("socket.create_connection") as connect:

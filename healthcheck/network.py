@@ -112,7 +112,7 @@ def resolve_public(host):
     """Return the host's addresses, or raise if any of them is not public."""
     try:
         infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
-    except (socket.gaierror, UnicodeError) as error:
+    except (OSError, UnicodeError) as error:  # some hosts raise plain OSError here
         raise HostNotFound(host) from error
     addresses = list(dict.fromkeys(info[4][0] for info in infos))
     if not addresses:

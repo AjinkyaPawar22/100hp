@@ -7,7 +7,7 @@ const buttonLabel = button.textContent;
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let stepTimer;
 
-// Examples start a check straight away.
+// The example starts a check straight away.
 document.querySelectorAll("[data-example]").forEach((example) => {
   example.addEventListener("click", () => {
     input.value = example.dataset.example;
@@ -60,10 +60,50 @@ document.querySelectorAll("[data-copy-code]").forEach((copy) => {
     copyText(copy, copy.parentElement.querySelector("code").textContent);
   });
 });
+
+// Controls that only work with JavaScript stay hidden without it.
+document.querySelectorAll("[data-needs-js]").forEach((element) => { element.hidden = false; });
+
+document.querySelector("[data-copy-fixes]")?.addEventListener("click", (event) => {
+  const list = document.querySelector("#handoff-text").textContent;
+  copyText(event.currentTarget, `${list} ${window.location.href.split("#")[0]}`);
+});
+
+// Show only the fix steps for the visitor's platform, and remember the choice.
+const picker = document.querySelector("[data-platform-picker]");
+if (picker) {
+  const storage = {
+    get: () => { try { return localStorage.getItem("platform"); } catch { return null; } },
+    set: (value) => { try { localStorage.setItem("platform", value); } catch { /* private mode */ } },
+  };
+  const showPlatform = () => {
+    document.querySelectorAll("[data-platform]").forEach((row) => {
+      row.hidden = picker.value !== "" && row.dataset.platform !== picker.value;
+    });
+  };
+  const saved = storage.get();
+  if ([...picker.options].some((option) => option.value === saved)) picker.value = saved;
+  showPlatform();
+  picker.addEventListener("change", () => {
+    storage.set(picker.value);
+    showPlatform();
+  });
+}
+
 document.querySelector("[data-copy-link]")?.addEventListener("click", (event) => {
   copyText(event.currentTarget, window.location.href.split("#")[0]);
 });
 document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+
+// Printed reports include the folded checks.
+let unfolded = [];
+window.addEventListener("beforeprint", () => {
+  unfolded = [...document.querySelectorAll(".folded:not([open])")];
+  unfolded.forEach((section) => { section.open = true; });
+});
+window.addEventListener("afterprint", () => {
+  unfolded.forEach((section) => { section.open = false; });
+});
 
 // Tell screen reader users the report is ready.
 if (!window.location.hash) document.querySelector(".report h1")?.focus({ preventScroll: true });
@@ -77,7 +117,7 @@ if (score >= 90 && !calm) {
   canvas.height = window.innerHeight;
   document.body.append(canvas);
   const context = canvas.getContext("2d");
-  const colours = ["#4ade80", "#f2f5f3", "#facc15"];
+  const colours = ["#22c55e", "#60a5fa", "#facc15"];
   const pieces = Array.from({ length: 80 }, () => ({
     x: Math.random() * canvas.width,
     y: -20 - Math.random() * canvas.height * 0.35,

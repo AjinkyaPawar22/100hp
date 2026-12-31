@@ -18,7 +18,8 @@ STATIC_FILES = {
 }
 ICONS = {PASS: "✓", WARN: "!", FAIL: "✕", UNKNOWN: "?"}
 BADGE_ICONS = {"https": "🛡️", "headers": "🧱", "cookies": "🍪", "tls": "⏳", "email": "✉️"}
-EXAMPLES = ("example.com", "www.matchtokyo.com")
+EXAMPLE = "example.com"
+PLATFORMS = ("WordPress", "Cloudflare", "Nginx", "Apache")
 STANDARDS = "OWASP Top 10:2025 A02 · ISO/IEC 27001:2022 A.8.9, A.8.26"
 
 TEMPLATE = (BASE_DIR / "templates" / "index.html").read_text(encoding="utf-8")
@@ -116,7 +117,8 @@ def guide_html(result, lang, domain):
                     f'data-copied="{esc(text("copied", lang))}">{copy}</button></div>')
         else:
             body = f"<p>{esc(content)}</p>"
-        rows += f"<dt>{esc(platform)}</dt><dd>{body}</dd>"
+        only_for = f' data-platform="{platform}"' if platform in PLATFORMS else ""
+        rows += f"<div{only_for}><dt>{esc(platform)}</dt><dd>{body}</dd></div>"
     return (f'<details><summary>{esc(text("fix_guide", lang))}</summary>'
             f'<p class="hint">{esc(text("test_first", lang))}</p><dl>{rows}</dl></details>')
 
@@ -128,7 +130,7 @@ def check_html(result, lang, domain):
     return f"""<li class="check {result.status}" id="check-{result.id}">
   <span class="icon" aria-hidden="true">{ICONS[result.status]}</span>
   <div class="check-body">
-    <h4>{esc(name)}</h4>
+    <h3>{esc(name)}</h3>
     <p class="detail">{esc(detail(result, lang))}</p>
     <p class="why">{esc(why)}</p>
     {fix_html}
@@ -137,15 +139,53 @@ def check_html(result, lang, domain):
 </li>"""
 
 
-def report_html(report, lang):
+def handoff_text(report, lang):
+    """Plain-text fix list to send to a developer. The page adds the report link."""
+    lines = [
+        text("handoff_title", lang, host=urllib.parse.urlsplit(report.url).hostname),
+        text("handoff_score", lang, score=report.score),
+    ]
+    for number, result in enumerate(report.issues, 1):
+        name, _, fix = check_text(result.id, lang)
+        lines += ["", f"{number}. {name} ({text(result.check.owner, lang)})",
+                  f"   {detail(result, lang)}", f"   {fix}"]
+    return "\n".join([*lines, "", text("handoff_report", lang)])
+
+
+def checks_html(report, lang):
+    """Problems first and open; everything else folded away."""
     domain = report.domain or "example.com"
-    groups = ""
-    for group in GROUPS:
-        items = "".join(
-            check_html(r, lang, domain) for r in report.results if r.check.group == group
-        )
-        groups += (f'<section class="group"><h3>{esc(text(f"group_{group}", lang))}</h3>'
-                   f'<ul class="checks card">{items}</ul></section>')
+
+    def items(results):
+        return "".join(check_html(r, lang, domain) for r in results)
+
+    parts = ""
+    if report.issues:
+        options = "".join(f"<option>{name}</option>" for name in PLATFORMS)
+        parts += f"""<section class="to-fix">
+  <div class="section-head">
+    <h2>{esc(text('to_fix', lang))}</h2>
+    <label class="platform" data-needs-js hidden>{esc(text('platform', lang))}
+      <select data-platform-picker><option value="">{esc(text('platform_all', lang))}</option>{options}</select>
+    </label>
+  </div>
+  <ul class="checks card">{items(report.issues)}</ul>
+  <div class="handoff" data-needs-js hidden>
+    <button type="button" class="primary" data-copy-fixes data-copied="{esc(text('copied', lang))}">{esc(text('copy_fixes', lang))}</button>
+    <pre id="handoff-text" hidden>{esc(handoff_text(report, lang))}</pre>
+  </div>
+</section>"""
+    for status, key in ((UNKNOWN, "unknown_checks"), (PASS, "passed_checks")):
+        results = [r for r in report.results if r.status == status]
+        if results:
+            is_open = "" if report.issues else " open"
+            parts += (f'<details class="folded card"{is_open}>'
+                      f'<summary>{esc(text(key, lang, count=len(results)))}</summary>'
+                      f'<ul class="checks">{items(results)}</ul></details>')
+    return parts
+
+
+def report_html(report, lang):
     checked = report.checked_at.strftime("%Y-%m-%d %H:%M UTC")
     return f"""<div class="report" id="result">
 <header class="report-head">
@@ -160,8 +200,7 @@ def report_html(report, lang):
 </header>
 {summary_html(report, lang)}
 {plan_html(report, lang)}
-<h2 class="all-checks">{esc(text('all_checks', lang))}</h2>
-{groups}
+{checks_html(report, lang)}
 </div>"""
 
 
@@ -189,9 +228,6 @@ def render_page(lang, url="", report=None, error=""):
         return f'<a href="/?{esc(query)}" lang="{code}" hreflang="{code}"{current}>{label}</a>'
 
     host = urllib.parse.urlsplit(report.url).hostname if report else ""
-    examples = "".join(
-        f'<button type="button" data-example="{esc(e)}">{esc(e)}</button>' for e in EXAMPLES
-    )
     return fill(TEMPLATE, {
         "LANG": lang,
         "PAGE_TITLE": esc(f"{host} - {text('title', lang)}" if host else text("title", lang)),
@@ -213,8 +249,8 @@ def render_page(lang, url="", report=None, error=""):
         "ERROR": f'<p class="error" id="error" role="alert">{esc(error)}</p>' if error else "",
         "ERROR_ATTRS": 'aria-invalid="true" aria-describedby="error"' if error else "",
         "NOTE": esc(text("note", lang)),
-        "EXAMPLES": "" if report else
-            f'<p class="examples">{esc(text("try_example", lang))} {examples}</p>',
+        "EXAMPLE": "" if report else
+            f'<button type="button" class="example" data-example="{EXAMPLE}">{esc(text("try_example", lang))}</button>',
         "CONTENT": report_html(report, lang) if report else overview_html(lang),
         "FOOTER": esc(text("footer", lang)),
     })

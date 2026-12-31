@@ -62,6 +62,14 @@ No extra Python packages are needed for this MVP.
 - `healthcheck/i18n.py`, `healthcheck/guides.py`: English and Japanese text
 - `healthcheck/views.py`, `templates/`, `static/`: the web page
 
+## Branches
+
+- `main`: the live site. Vercel deploys every push.
+- `develop`: finished work waiting for the next release.
+- `feature/...`, `fix/...`: one branch per change, started from `develop`.
+
+Flow: `feature/...` → `develop` (check the Vercel preview) → `main`.
+
 ## Run the tests
 
 ```powershell

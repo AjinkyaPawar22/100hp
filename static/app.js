@@ -117,11 +117,11 @@ if (score >= 90 && !calm) {
   canvas.height = window.innerHeight;
   document.body.append(canvas);
   const context = canvas.getContext("2d");
-  const colours = ["#22c55e", "#60a5fa", "#facc15"];
+  const colours = ["#35b84b", "#2f8bf0", "#ffc933", "#e8394d"];
   const pieces = Array.from({ length: 80 }, () => ({
     x: Math.random() * canvas.width,
     y: -20 - Math.random() * canvas.height * 0.35,
-    size: 5 + Math.random() * 6,
+    size: 8,
     speed: 2 + Math.random() * 4,
     drift: Math.random() * 3 - 1.5,
     colour: colours[Math.floor(Math.random() * colours.length)],
@@ -133,7 +133,7 @@ if (score >= 90 && !calm) {
       piece.y += piece.speed;
       piece.x += piece.drift;
       context.fillStyle = piece.colour;
-      context.fillRect(piece.x, piece.y, piece.size, piece.size * 0.6);
+      context.fillRect(piece.x, piece.y, piece.size, piece.size);
     }
     if (now - started < 2400) requestAnimationFrame(draw);
     else canvas.remove();

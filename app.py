@@ -100,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parts = urllib.parse.urlsplit(self.path)
         if parts.path.startswith("/static/"):
-            self.serve_static(parts.path.removeprefix("/static/"))
+            self.serve_static(parts.path.removeprefix("/static/"), versioned=bool(parts.query))
         elif parts.path == "/":
             self.serve_page(urllib.parse.parse_qs(parts.query))
         else:
@@ -108,13 +108,13 @@ class Handler(BaseHTTPRequestHandler):
 
     do_HEAD = do_GET
 
-    def serve_static(self, name):
+    def serve_static(self, name, versioned):
         if name not in STATIC_FILES:
             self.respond(404, "Not found", "text/plain; charset=utf-8")
             return
-        # The page links to ?v=<content hash>, so these can be cached for long.
-        self.respond(200, STATIC[name], STATIC_FILES[name],
-                     {"Cache-Control": "public, max-age=31536000, immutable"})
+        # The page links to ?v=<content hash>, so those can be cached for long.
+        cache = "public, max-age=31536000, immutable" if versioned else "public, max-age=3600"
+        self.respond(200, STATIC[name], STATIC_FILES[name], {"Cache-Control": cache})
 
     def serve_page(self, query):
         lang = query.get("lang", ["en"])[0]

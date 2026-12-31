@@ -9,13 +9,17 @@ from pathlib import Path
 from .checks import CHECKS, FAIL, GROUPS, PASS, UNKNOWN, WARN
 from .guides import guide
 from .i18n import LANGUAGES, check_text, detail, text
+from .pixels import cloud, heart, hero, lettering
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_FILES = {
     "styles.css": "text/css; charset=utf-8",
     "app.js": "text/javascript; charset=utf-8",
     "favicon.svg": "image/svg+xml",
+    "ground.svg": "image/svg+xml",
 }
+MOODS = {"low": "good", "medium": "mid", "high": "bad"}
+THREAT_STARS = {"low": 1, "medium": 3, "high": 5}
 ICONS = {PASS: "✓", WARN: "!", FAIL: "✕", UNKNOWN: "?"}
 BADGE_ICONS = {"https": "🛡️", "headers": "🧱", "cookies": "🍪", "tls": "⏳", "email": "✉️"}
 EXAMPLE = "example.com"
@@ -32,20 +36,38 @@ def fill(template, values):
     return re.sub(r"\{\{(\w+)\}\}", lambda match: values[match.group(1)], template)
 
 
-def hp_html(report, lang):
-    """A game-style health bar: 20 blocks worth 5 HP each."""
-    level = {"low": "good", "medium": "mid", "high": "bad"}[report.risk]
-    blocks = "".join(f'<rect x="{x}" width="4.2" height="8"/>' for x in range(0, 100, 5))
-    return f"""<div class="hp {level}" role="img" aria-label="{esc(text('hp_label', lang, score=report.score))}">
-  <p class="hp-number"><strong data-score="{report.score}">{report.score}</strong><span>/100 HP</span></p>
-  <svg viewBox="0 0 99.2 8" aria-hidden="true">
-    <clipPath id="hp-blocks">{blocks}</clipPath>
-    <g clip-path="url(#hp-blocks)">
-      <rect class="hp-track" width="100" height="8"/>
-      <rect class="hp-value" width="{report.score}" height="8"/>
+def bar_html(percent, bar_id, blocks):
+    """A framed game bar made of blocks."""
+    step = 100 / blocks
+    shapes = "".join(
+        f'<rect x="{i * step:g}" width="{step - .8:g}" height="100%"/>' for i in range(blocks)
+    )
+    return f"""<svg class="bar" viewBox="0 0 99.2 8" preserveAspectRatio="none" aria-hidden="true">
+    <clipPath id="{bar_id}">{shapes}</clipPath>
+    <g clip-path="url(#{bar_id})">
+      <rect class="bar-track" width="100" height="8"/>
+      <rect class="bar-value" width="{percent}" height="8"/>
     </g>
-  </svg>
+  </svg>"""
+
+
+def hp_html(report, lang):
+    return f"""<div class="hp {MOODS[report.risk]}" role="img" aria-label="{esc(text('hp_label', lang, score=report.score))}">
+  <p class="hp-number" data-score="{report.score}">{heart()}<b>{lettering(str(report.score))}</b><i>{lettering('/100 HP')}</i></p>
+  {bar_html(report.score, "hp-bar", 20)}
 </div>"""
+
+
+def stats_html(report, lang):
+    rows = ""
+    for group in GROUPS:
+        percent = report.group_score(group)
+        if percent is None:
+            value = f'<dd>{esc(text("status_unknown", lang))}</dd>'
+        else:
+            value = f'<dd>{bar_html(percent, f"bar-{group}", 10)}<span>{percent}%</span></dd>'
+        rows += f'<div><dt>{esc(text(f"group_{group}", lang))}</dt>{value}</div>'
+    return f'<dl class="stats" aria-label="{esc(text("stats", lang))}">{rows}</dl>'
 
 
 def counts_html(report, lang):
@@ -70,12 +92,14 @@ def summary_html(report, lang):
         if badges else ""
     )
     return f"""<section class="summary card">
-  {hp_html(report, lang)}
+  <div class="player">{hero(MOODS[report.risk])}</div>
   <div class="summary-text">
+    {hp_html(report, lang)}
     <p class="grade">{esc(text('grade', lang))} <b>{report.grade.upper()}</b>
       <span>{esc(text('rank', lang))}: {esc(text(f'rank_{report.grade}', lang))}</span></p>
     <h2>{esc(text(f'verdict_{verdict}', lang))}</h2>
     <ul class="chips">{counts_html(report, lang)}</ul>
+    {stats_html(report, lang)}
     {badges_html}
   </div>
 </section>"""
@@ -94,13 +118,16 @@ def plan_html(report, lang):
         month = "month_email"
     else:
         month = "month_general"
+    stars = THREAT_STARS[report.risk]
     return f"""<section class="plan card">
   <div>
-    <h2>{esc(text('this_week', lang))}</h2>
+    <h2>{lettering(text('this_week', lang))}</h2>
     {week}
   </div>
   <div class="plan-side">
-    <p><span class="risk {report.risk}">{esc(text(f'risk_{report.risk}', lang))}</span></p>
+    <h3>{esc(text('threat', lang))}</h3>
+    <p class="risk {report.risk}"><span class="stars" aria-hidden="true">{"★" * stars}<i>{"★" * (5 - stars)}</i></span>
+      {esc(text(f'risk_{report.risk}', lang))}</p>
     <p>{esc(text(f'impact_{report.risk}', lang))}</p>
     <h3>{esc(text('this_month', lang))}</h3>
     <p>{esc(text(month, lang))}</p>
@@ -131,7 +158,7 @@ def check_html(result, lang, domain):
     needs_fix = result.status in (WARN, FAIL)
     fix_html = f'<p class="fix">{esc(fix)}</p>{guide_html(result, lang, domain)}' if needs_fix else ""
     return f"""<li class="check {result.status}" id="check-{result.id}">
-  <span class="icon" aria-hidden="true">{ICONS[result.status]}</span>
+  <span class="icon" aria-hidden="true"><b>{ICONS[result.status]}</b></span>
   <div class="check-body">
     <h3>{esc(name)}</h3>
     <p class="detail">{esc(detail(result, lang))}</p>
@@ -167,14 +194,14 @@ def checks_html(report, lang):
         options = "".join(f"<option>{name}</option>" for name in PLATFORMS)
         parts += f"""<section class="to-fix">
   <div class="section-head">
-    <h2>{esc(text('to_fix', lang))}</h2>
+    <h2>{lettering(text('to_fix', lang))}</h2>
     <label class="platform" data-needs-js hidden>{esc(text('platform', lang))}
       <select data-platform-picker><option value="">{esc(text('platform_all', lang))}</option>{options}</select>
     </label>
   </div>
   <ul class="checks card">{items(report.issues)}</ul>
   <div class="handoff" data-needs-js hidden>
-    <button type="button" class="primary" data-copy-fixes data-copied="{esc(text('copied', lang))}">{esc(text('copy_fixes', lang))}</button>
+    <button type="button" class="block-button" data-copy-fixes data-copied="{esc(text('copied', lang))}">{esc(text('copy_fixes', lang))}</button>
     <pre id="handoff-text" hidden>{esc(handoff_text(report, lang))}</pre>
   </div>
 </section>"""
@@ -190,7 +217,7 @@ def checks_html(report, lang):
 
 def report_html(report, lang):
     checked = report.checked_at.strftime("%Y-%m-%d %H:%M UTC")
-    return f"""<div class="report" id="result">
+    return f"""<div class="wrap report" id="result">
 <header class="report-head">
   <div>
     <h1 tabindex="-1">{esc(text('result_for', lang))} <span>{esc(urllib.parse.urlsplit(report.url).hostname or '')}</span></h1>
@@ -208,7 +235,7 @@ def report_html(report, lang):
 
 
 def intro_html(lang):
-    return (f'<div class="intro"><h1>{esc(text("headline", lang))}</h1>'
+    return (f'<div class="intro"><h1>{lettering(text("headline", lang))}</h1>'
             f'<p>{esc(text("subtitle", lang))}</p></div>')
 
 
@@ -219,9 +246,10 @@ def overview_html(lang):
             f"<li><b>{esc(check_text(c.id, lang)[0])}</b><span>{esc(check_text(c.id, lang)[1])}</span></li>"
             for c in CHECKS.values() if c.group == group
         )
-        groups += f'<section><h3>{esc(text(f"group_{group}", lang))}</h3><ul>{items}</ul></section>'
-    return (f'<div class="overview"><h2>{esc(text("what_we_check", lang))}</h2>'
-            f'<div class="overview-grid">{groups}</div></div>')
+        groups += f'<section class="card"><h3>{esc(text(f"group_{group}", lang))}</h3><ul>{items}</ul></section>'
+    return (f'<div class="scene wrap">{cloud()}{cloud()}{hero("good")}</div>'
+            f'<div class="under"><div class="wrap"><h2>{lettering(text("what_we_check", lang))}</h2>'
+            f'<div class="overview-grid">{groups}</div></div></div>')
 
 
 def render_page(lang, url="", report=None, error=""):
@@ -236,6 +264,8 @@ def render_page(lang, url="", report=None, error=""):
         "LANG": lang,
         "PAGE_TITLE": esc(f"{host} - {name}" if host else f"{name} - {text('title', lang)}"),
         "SITE_NAME": esc(name),
+        "LOGO": heart() + lettering(name),
+        "HERO": hero("good"),
         "TITLE": esc(text("title", lang)),
         "META_DESCRIPTION": esc(text("meta_description", lang)),
         "ROBOTS": '<meta name="robots" content="noindex">' if url else "",

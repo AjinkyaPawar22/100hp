@@ -37,6 +37,12 @@ class Report:
         score = round(100 * sum(r.earned for r in known) / possible) if possible else 0
         return min(score, BAD_CERT_MAX_SCORE) if self.bad_certificate else score
 
+    def group_score(self, group):
+        """Percent for one group of checks, or None if nothing could be checked."""
+        known = [r for r in self.results if r.check.group == group and r.status != UNKNOWN]
+        possible = sum(r.check.points for r in known)
+        return round(100 * sum(r.earned for r in known) / possible) if possible else None
+
     @property
     def grade(self):
         return next(letter for minimum, letter in GRADES if self.score >= minimum)

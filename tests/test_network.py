@@ -1,8 +1,10 @@
+import json
 import socket
 import ssl
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 from unittest import mock
 
 from healthcheck import network
@@ -57,6 +59,13 @@ class PublicHosts(unittest.TestCase):
         self.assertEqual(connect.call_args.args[0], ("93.184.215.14", 80))
 
 
+    def test_retries_a_lost_connection(self):
+        with dns("93.184.215.14"), mock.patch(
+                "socket.create_connection", side_effect=[TimeoutError, "socket"]) as connect:
+            sock = network.open_socket("example.com", 443, network.time.monotonic() + 5)
+        self.assertEqual((sock, connect.call_count), ("socket", 2))
+
+
 class LocalSite(BaseHTTPRequestHandler):
     def do_GET(self):
         location = {
@@ -109,7 +118,37 @@ class Fetching(unittest.TestCase):
         self.assertEqual(fetch_site(Target("https", "example.com")).target.scheme, "http")
 
 
+class TimeLimits(unittest.TestCase):
+    def test_slowest_scan_fits_the_vercel_limit(self):
+        config = json.loads((Path(__file__).parent.parent / "vercel.json").read_text())
+        slowest = (network.HTTPS_BUDGET + network.HTTP_FALLBACK_BUDGET
+                   + network.DNS_TIMEOUT * len(network.DNS_PROVIDERS))
+        self.assertLess(slowest, config["functions"]["app.py"]["maxDuration"])
+
+    def test_silent_server_stops_at_the_budget(self):
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            def connect(host, port, deadline):
+                return socket.create_connection(server.getsockname(), 5)
+            started = network.time.monotonic()
+            for scheme in ("http", "https"):
+                with mock.patch.object(network, "open_socket", side_effect=connect):
+                    with self.assertRaises(Unreachable):
+                        fetch(Target(scheme, "example.com"), budget=0.3)
+        self.assertLess(network.time.monotonic() - started, 2)
+
+
 class Certificates(unittest.TestCase):
+    def test_bad_certificate_survives_a_timeout(self):
+        def fetch_after(code):
+            error = ssl.SSLCertVerificationError()
+            error.verify_code = code
+            with mock.patch.object(network, "_request_once", side_effect=[error, TimeoutError]):
+                return fetch(Target("https", "example.com"))
+        page = fetch_after(10)
+        self.assertEqual((page.cert_error, page.headers), ("expired", None))
+        with self.assertRaises(Unreachable):
+            fetch_after(20)
+
     def test_bad_certificate_is_reported_not_raised(self):
         for code, reason in ((10, "expired"), (62, "wrong_host"), (20, "unverified")):
             error = ssl.SSLCertVerificationError()

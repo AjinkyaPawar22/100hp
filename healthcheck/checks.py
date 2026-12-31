@@ -51,6 +51,7 @@ CHECKS = {check.id: check for check in (
     Check("spf", "email", 10, "owner_email"),
     Check("dmarc", "email", 10, "owner_email"),
 )}
+HEADER_CHECKS = ("hsts", "csp", "frame", "mime", "referrer", "permissions", "cookies")
 GROUPS = ("connection", "browser", "email")
 
 

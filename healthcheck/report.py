@@ -75,16 +75,22 @@ def build_report(page, http_redirects, domain, spf_records, dmarc_records, now=N
     now = now or datetime.now(timezone.utc)
     headers = page.headers
     is_https = page.target.scheme == "https"
+    if headers is None:
+        header_results = [checks.Result(i, UNKNOWN, "headers_unknown") for i in checks.HEADER_CHECKS]
+    else:
+        header_results = [
+            checks.check_hsts(headers, is_https),
+            checks.check_csp(headers),
+            checks.check_frame(headers),
+            checks.check_mime(headers),
+            checks.check_referrer(headers),
+            checks.check_permissions(headers),
+            checks.check_cookies(headers),
+        ]
     results = (
         checks.check_https(is_https, http_redirects),
         checks.check_tls(is_https, page.cert_expires, page.cert_error, now),
-        checks.check_hsts(headers, is_https),
-        checks.check_csp(headers),
-        checks.check_frame(headers),
-        checks.check_mime(headers),
-        checks.check_referrer(headers),
-        checks.check_permissions(headers),
-        checks.check_cookies(headers),
+        *header_results,
         checks.check_spf(domain, spf_records),
         checks.check_dmarc(domain, dmarc_records),
     )
@@ -94,10 +100,10 @@ def build_report(page, http_redirects, domain, spf_records, dmarc_records, now=N
 def scan(raw_url):
     """Scan a website. Raises network.ScanError with a reason for the visitor."""
     target = network.parse_url(raw_url)
-    page = network.fetch_site(target)
-    domain = checks.email_domain(page.target.host)
     with ThreadPoolExecutor(max_workers=3) as pool:
         redirects = pool.submit(network.http_redirects_to_https, target.host)
+        page = network.fetch_site(target)
+        domain = checks.email_domain(page.target.host)
         spf = pool.submit(network.txt_records, domain) if domain else None
         dmarc = pool.submit(network.txt_records, f"_dmarc.{domain}") if domain else None
         return build_report(

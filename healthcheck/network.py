@@ -17,8 +17,13 @@ from datetime import datetime, timezone
 from email.message import Message
 
 USER_AGENT = "WebsiteHealthCheck/1.0"
+# Time limits in seconds. The slowest scan is HTTPS, then the HTTP fallback, then
+# both DNS providers: 14 + 5 + 2 * 3 = 25, inside the 30 allowed in vercel.json.
+HTTPS_BUDGET = 14
+HTTP_FALLBACK_BUDGET = 5
+DNS_TIMEOUT = 3
 CONNECT_TIMEOUT = 5
-FETCH_BUDGET_SECONDS = 8
+CONNECT_ROUNDS = 2
 MAX_REDIRECTS = 5
 MAX_ADDRESSES = 3
 MAX_URL_LENGTH = 2048
@@ -72,7 +77,7 @@ class Target:
 @dataclass(frozen=True)
 class Page:
     target: Target
-    headers: Message
+    headers: Message | None  # None: bad certificate, and then no answer in time
     cert_expires: datetime | None = None
     cert_error: str | None = None  # expired, self_signed, wrong_host, unverified
 
@@ -122,9 +127,17 @@ def resolve_public(host):
     return sorted(addresses, key=lambda address: ":" in address)  # IPv4 first
 
 
+def time_left(deadline):
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError("out of time")
+    return remaining
+
+
 def open_socket(host, port, deadline):
+    """Connect to a checked address. Tries each one again if packets were lost."""
     last_error = None
-    for address in resolve_public(host)[:MAX_ADDRESSES]:
+    for address in resolve_public(host)[:MAX_ADDRESSES] * CONNECT_ROUNDS:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             break
@@ -147,10 +160,12 @@ def _request_once(target, deadline, verify):
             if not verify:
                 context.check_hostname = False
                 context.verify_mode = ssl.CERT_NONE
+            sock.settimeout(time_left(deadline))
             sock = context.wrap_socket(sock, server_hostname=target.host)
             not_after = sock.getpeercert().get("notAfter")
             if not_after:
                 expires = datetime.fromtimestamp(ssl.cert_time_to_seconds(not_after), timezone.utc)
+        sock.settimeout(time_left(deadline))
         connection.sock = sock
         connection.request("GET", target.path, headers={
             "User-Agent": USER_AGENT, "Accept": "text/html,*/*;q=0.8", "Connection": "close",
@@ -169,7 +184,12 @@ def _request(target, deadline):
             return *_request_once(target, deadline, verify=True), None
         except ssl.SSLCertVerificationError as error:
             reason = CERT_ERRORS.get(error.verify_code, "unverified")
-            return *_request_once(target, deadline, verify=False), reason
+            try:
+                return *_request_once(target, deadline, verify=False), reason
+            except (OSError, http.client.HTTPException, ScanError):
+                if reason == "unverified":
+                    raise
+                return None, None, None, reason  # still worth reporting
     except (OSError, http.client.HTTPException) as error:
         raise Unreachable(target.host) from error
 
@@ -185,13 +205,15 @@ def _redirect_target(current, location):
         raise Unreachable("unsupported redirect") from error
 
 
-def fetch(target, stop_at_https=False):
+def fetch(target, stop_at_https=False, budget=HTTPS_BUDGET):
     """Follow redirects, checking every hop, and return the final Page."""
-    deadline = time.monotonic() + FETCH_BUDGET_SECONDS
+    deadline = time.monotonic() + budget
     cert_error = None
     for _ in range(MAX_REDIRECTS + 1):
         status, headers, expires, hop_error = _request(target, deadline)
         cert_error = cert_error or hop_error
+        if headers is None:
+            return Page(target, None, None, cert_error)
         location = headers.get("Location")
         if status not in REDIRECT_CODES or not location:
             return Page(target, headers, expires, cert_error)
@@ -207,7 +229,7 @@ def fetch_site(target):
         return fetch(replace(target, scheme="https"))
     except Unreachable as https_error:
         try:
-            return fetch(replace(target, scheme="http"))
+            return fetch(replace(target, scheme="http"), budget=HTTP_FALLBACK_BUDGET)
         except ScanError:
             raise https_error from None
 
@@ -230,7 +252,7 @@ def txt_records(name):
             headers={"Accept": "application/dns-json", "User-Agent": USER_AGENT},
         )
         try:
-            with urllib.request.urlopen(request, timeout=CONNECT_TIMEOUT) as response:
+            with urllib.request.urlopen(request, timeout=DNS_TIMEOUT) as response:
                 data = json.load(response)
         except (OSError, ValueError, http.client.HTTPException):
             continue

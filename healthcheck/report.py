@@ -9,7 +9,6 @@ from .checks import FAIL, PASS, UNKNOWN, WARN
 
 BAD_CERT_MAX_SCORE = 39  # browsers block the site, so it cannot score above F
 GRADES = ((90, "a"), (75, "b"), (60, "c"), (40, "d"), (0, "f"))
-TOP_FIXES = 3
 
 
 @dataclass(frozen=True)
@@ -58,10 +57,6 @@ class Report:
             return (result.id == "tls" and result.status == FAIL, result.lost)
         found = [r for r in self.results if r.status in (WARN, FAIL)]
         return sorted(found, key=importance, reverse=True)
-
-    @property
-    def top_fixes(self):
-        return self.issues[:TOP_FIXES]
 
     @property
     def badges(self):

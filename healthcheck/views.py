@@ -42,7 +42,7 @@ def bar_html(percent, bar_id, blocks):
     shapes = "".join(
         f'<rect x="{i * step:g}" width="{step - .8:g}" height="100%"/>' for i in range(blocks)
     )
-    return f"""<svg class="bar" viewBox="0 0 99.2 8" preserveAspectRatio="none" aria-hidden="true">
+    return f"""<svg class="bar {bar_id}" viewBox="0 0 99.2 8" preserveAspectRatio="none" aria-hidden="true">
     <clipPath id="{bar_id}">{shapes}</clipPath>
     <g clip-path="url(#{bar_id})">
       <rect class="bar-track" width="100" height="8"/>
@@ -84,6 +84,9 @@ def counts_html(report, lang):
 
 def summary_html(report, lang):
     verdict = "bad_cert" if report.bad_certificate else report.grade
+    stars = THREAT_STARS[report.risk]
+    start = (f'<a class="block-button start" href="#quests">{esc(text("go_to_quests", lang))}</a>'
+             if report.issues else "")
     badges = "".join(
         f'<li>{BADGE_ICONS[name]} {esc(text(f"badge_{name}", lang))}</li>' for name in report.badges
     )
@@ -98,42 +101,32 @@ def summary_html(report, lang):
     <p class="grade">{esc(text('grade', lang))} <b>{report.grade.upper()}</b>
       <span>{esc(text('rank', lang))}: {esc(text(f'rank_{report.grade}', lang))}</span></p>
     <h2>{esc(text(f'verdict_{verdict}', lang))}</h2>
+    <p class="threat {report.risk}">{esc(text('threat', lang))}
+      <span class="stars" aria-hidden="true">{"★" * stars}<i>{"★" * (5 - stars)}</i></span>
+      <b>{esc(text(f'risk_{report.risk}', lang))}</b></p>
     <ul class="chips">{counts_html(report, lang)}</ul>
     {stats_html(report, lang)}
     {badges_html}
+    {start}
   </div>
 </section>"""
 
 
-def plan_html(report, lang):
-    fixes = "".join(
-        f'<li><a href="#check-{r.id}">{esc(check_text(r.id, lang)[0])}</a>'
-        f'<span>{esc(text("points", lang, points=r.lost))} · {esc(text(r.check.owner, lang))}</span></li>'
-        for r in report.top_fixes
-    )
-    week = f'<ol class="fixes">{fixes}</ol>' if fixes else f'<p>{esc(text("week_none", lang))}</p>'
+def after_html(report, lang):
     if not report.issues:
         month = "month_none"
     elif report.get("dmarc").status == WARN:
         month = "month_email"
     else:
         month = "month_general"
-    stars = THREAT_STARS[report.risk]
-    return f"""<section class="plan card">
-  <div>
-    <h2>{lettering(text('this_week', lang))}</h2>
-    {week}
+    return f"""<section class="after card">
+  <h2>{esc(text('after_quests', lang))}</h2>
+  <p>{esc(text(month, lang))}</p>
+  <div class="actions">
+    <button type="button" class="ghost" data-copy-link data-copied="{esc(text('copied', lang))}">{esc(text('copy_link', lang))}</button>
+    <button type="button" class="ghost" data-print>{esc(text('print', lang))}</button>
   </div>
-  <div class="plan-side">
-    <h3>{esc(text('threat', lang))}</h3>
-    <p class="risk {report.risk}"><span class="stars" aria-hidden="true">{"★" * stars}<i>{"★" * (5 - stars)}</i></span>
-      {esc(text(f'risk_{report.risk}', lang))}</p>
-    <p>{esc(text(f'impact_{report.risk}', lang))}</p>
-    <h3>{esc(text('this_month', lang))}</h3>
-    <p>{esc(text(month, lang))}</p>
-    <h3>{esc(text('standards', lang))}</h3>
-    <p>{esc(STANDARDS)}</p>
-  </div>
+  <p class="standards">{esc(text('standards', lang))}: {esc(STANDARDS)}</p>
 </section>"""
 
 
@@ -149,24 +142,34 @@ def guide_html(result, lang, domain):
             body = f"<p>{esc(content)}</p>"
         only_for = f' data-platform="{platform}"' if platform in PLATFORMS else ""
         rows += f"<div{only_for}><dt>{esc(platform)}</dt><dd>{body}</dd></div>"
-    return (f'<details><summary>{esc(text("fix_guide", lang))}</summary>'
+    fix = check_text(result.id, lang)[2]
+    return (f'<details><summary>{esc(text("fix_guide", lang))}</summary><p class="fix">{esc(fix)}</p>'
             f'<p class="hint">{esc(text("test_first", lang))}</p><dl>{rows}</dl></details>')
 
 
 def check_html(result, lang, domain):
-    name, why, fix = check_text(result.id, lang)
-    needs_fix = result.status in (WARN, FAIL)
-    fix_html = f'<p class="fix">{esc(fix)}</p>{guide_html(result, lang, domain)}' if needs_fix else ""
+    name, why, _ = check_text(result.id, lang)
+    status = f'<span class="status">{esc(text(f"status_{result.status}", lang))}</span>'
+    extra = reward = ""
+    if result.status in (WARN, FAIL):
+        reward = f'<span class="reward">{esc(text("points", lang, points=result.lost))}</span>'
+        extra = (f'<p class="who">{esc(text("who", lang))}: {esc(text(result.check.owner, lang))}</p>'
+                 + guide_html(result, lang, domain))
     return f"""<li class="check {result.status}" id="check-{result.id}">
   <span class="icon" aria-hidden="true"><b>{ICONS[result.status]}</b></span>
   <div class="check-body">
     <h3>{esc(name)}</h3>
     <p class="detail">{esc(detail(result, lang))}</p>
     <p class="why">{esc(why)}</p>
-    {fix_html}
+    {extra}
   </div>
-  <span class="status">{esc(text(f'status_{result.status}', lang))}</span>
+  <div class="check-side">{reward}{status}</div>
 </li>"""
+
+
+def again_html(url, lang):
+    query = urllib.parse.urlencode({"lang": lang, "url": url, "fresh": 1})
+    return f'<a class="ghost" href="/?{esc(query)}" data-check-again>{esc(text("check_again", lang))}</a>'
 
 
 def handoff_text(report, lang):
@@ -182,7 +185,7 @@ def handoff_text(report, lang):
     return "\n".join([*lines, "", text("handoff_report", lang)])
 
 
-def checks_html(report, lang):
+def checks_html(report, lang, url):
     """Problems first and open; everything else folded away."""
     domain = report.domain or "example.com"
 
@@ -192,19 +195,23 @@ def checks_html(report, lang):
     parts = ""
     if report.issues:
         options = "".join(f"<option>{name}</option>" for name in PLATFORMS)
-        parts += f"""<section class="to-fix">
+        parts += f"""<section class="to-fix" id="quests">
   <div class="section-head">
-    <h2>{lettering(text('to_fix', lang))}</h2>
+    <div><h2>{lettering(text('quests', lang))}</h2>
+      <p>{esc(text('quests_intro', lang))}</p></div>
     <label class="platform" data-needs-js hidden>{esc(text('platform', lang))}
       <select data-platform-picker><option value="">{esc(text('platform_all', lang))}</option>{options}</select>
     </label>
   </div>
   <ul class="checks card">{items(report.issues)}</ul>
-  <div class="handoff" data-needs-js hidden>
-    <button type="button" class="block-button" data-copy-fixes data-copied="{esc(text('copied', lang))}">{esc(text('copy_fixes', lang))}</button>
+  <div class="handoff">
+    {again_html(url, lang)}
+    <button type="button" class="block-button" data-needs-js hidden data-copy-fixes data-copied="{esc(text('copied', lang))}">{esc(text('copy_fixes', lang))}</button>
     <pre id="handoff-text" hidden>{esc(handoff_text(report, lang))}</pre>
   </div>
 </section>"""
+    else:
+        parts += f'<p class="all-done">{esc(text("quests_done", lang))}</p>'
     for status, key in ((UNKNOWN, "unknown_checks"), (PASS, "passed_checks")):
         results = [r for r in report.results if r.status == status]
         if results:
@@ -215,7 +222,7 @@ def checks_html(report, lang):
     return parts
 
 
-def report_html(report, lang):
+def report_html(report, lang, url):
     checked = report.checked_at.strftime("%Y-%m-%d %H:%M UTC")
     return f"""<div class="wrap report" id="result">
 <header class="report-head">
@@ -223,14 +230,10 @@ def report_html(report, lang):
     <h1 tabindex="-1">{esc(text('result_for', lang))} <span>{esc(urllib.parse.urlsplit(report.url).hostname or '')}</span></h1>
     <p>{esc(report.url)} · {esc(text('checked_at', lang))} {checked}</p>
   </div>
-  <div class="actions">
-    <button type="button" class="ghost" data-copy-link data-copied="{esc(text('copied', lang))}">{esc(text('copy_link', lang))}</button>
-    <button type="button" class="ghost" data-print>{esc(text('print', lang))}</button>
-  </div>
 </header>
 {summary_html(report, lang)}
-{plan_html(report, lang)}
-{checks_html(report, lang)}
+{checks_html(report, lang, url)}
+{after_html(report, lang)}
 </div>"""
 
 
@@ -286,6 +289,6 @@ def render_page(lang, url="", report=None, error=""):
         "NOTE": esc(text("note", lang)),
         "EXAMPLE": "" if report else
             f'<button type="button" class="example" data-example="{EXAMPLE}">{esc(text("try_example", lang))}</button>',
-        "CONTENT": report_html(report, lang) if report else overview_html(lang),
+        "CONTENT": report_html(report, lang, url) if report else overview_html(lang),
         "FOOTER": esc(text("footer", lang)),
     })

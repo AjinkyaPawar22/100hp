@@ -15,8 +15,7 @@ document.querySelectorAll("[data-example]").forEach((example) => {
   });
 });
 
-form.addEventListener("submit", () => {
-  input.value = input.value.trim();
+const showProgress = () => {
   button.disabled = true;
   button.textContent = button.dataset.checking;
   const steps = form.dataset.scanSteps.split("|");
@@ -29,6 +28,19 @@ form.addEventListener("submit", () => {
   showStep();
   clearInterval(stepTimer);
   stepTimer = setInterval(showStep, 1100);
+};
+
+form.addEventListener("submit", () => {
+  input.value = input.value.trim();
+  showProgress();
+});
+
+document.querySelectorAll("[data-check-again]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    showProgress();
+    window.scrollTo(0, 0);
+  });
 });
 
 // The browser may restore a page mid-check when the visitor goes back.
@@ -38,6 +50,13 @@ window.addEventListener("pageshow", () => {
   button.disabled = false;
   button.textContent = buttonLabel;
 });
+
+// Links and reloads should not force another fresh scan.
+if (new URLSearchParams(window.location.search).has("fresh")) {
+  const clean = new URL(window.location.href);
+  clean.searchParams.delete("fresh");
+  window.history.replaceState(null, "", clean);
+}
 
 const copyText = async (trigger, value) => {
   const original = trigger.textContent;
@@ -117,7 +136,7 @@ if (score >= 90 && !calm) {
   canvas.height = window.innerHeight;
   document.body.append(canvas);
   const context = canvas.getContext("2d");
-  const colours = ["#35b84b", "#2f8bf0", "#ffc933", "#e8394d"];
+  const colours = ["#f0305a", "#3b9dff", "#ffc933", "#a66bff", "#2fc25b"];
   const pieces = Array.from({ length: 80 }, () => ({
     x: Math.random() * canvas.width,
     y: -20 - Math.random() * canvas.height * 0.35,

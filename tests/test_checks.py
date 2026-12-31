@@ -137,7 +137,7 @@ class Scoring(unittest.TestCase):
         for reason in ("expired", "wrong_host", "self_signed"):
             bad = report(cert_error=reason)
             self.assertEqual((bad.score, bad.grade), (39, "f"))
-            self.assertEqual(bad.top_fixes[0].id, "tls")
+            self.assertEqual(bad.issues[0].id, "tls")
             self.assertNotIn("https", bad.badges)
 
     def test_bad_certificate_on_a_site_too_slow_to_read(self):

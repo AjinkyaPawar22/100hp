@@ -55,6 +55,17 @@ class Pages(unittest.TestCase):
                     self.assertNotRegex(body, r"\{(domain|days|value|points)\}|\{\{")
                     self.assertNotIn(" style=", body)  # blocked by our own CSP
 
+    def test_problems_come_first_and_passes_are_folded(self):
+        with mock.patch.object(app, "scan", return_value=report(redirects=False, dmarc=())):
+            _, body = self.request(url="a.com")
+        self.assertLess(body.index('id="check-dmarc"'), body.index('id="check-https"'))
+        self.assertLess(body.index('id="check-https"'), body.index('<details class="folded'))
+        self.assertIn("1. Fake email protection (DMARC) (Email / DNS admin)", body)
+        with mock.patch.object(app, "scan", return_value=report()):
+            _, body = self.request(url="b.com")
+        self.assertIn('<details class="folded card" open>', body)
+        self.assertNotIn("data-copy-fixes", body)
+
     def test_input_is_escaped(self):
         _, body = self.request(url='"><script>alert(1)</script>{{FOOTER}}')
         self.assertNotIn("<script>alert", body)

@@ -6,7 +6,8 @@
 <title>{{PAGE_TITLE}}</title>
 <meta name="description" content="{{META_DESCRIPTION}}">
 {{ROBOTS}}
-<meta name="theme-color" content="#0c100e">
+<meta name="theme-color" content="#f6f8f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)">
 <meta property="og:title" content="{{TITLE}}">
 <meta property="og:description" content="{{META_DESCRIPTION}}">
 <meta property="og:type" content="website">
@@ -31,7 +32,7 @@
   </div>
   {{ERROR}}
   <p class="note">{{NOTE}}</p>
-  {{EXAMPLES}}
+  {{EXAMPLE}}
 </form>
 <div id="progress" class="progress card" role="status" hidden>
   <span id="progress-step"></span>

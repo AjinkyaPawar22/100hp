@@ -13,9 +13,11 @@ TEXT = {
     "button": ("Check now", "チェックする"),
     "checking": ("Checking...", "確認中..."),
     "note": (
-        "Free, no login. Only check a website you own or have permission to check.",
-        "無料・ログイン不要。ご自身が所有する、または許可を得たウェブサイトだけを確認してください。"),
-    "try_example": ("Try an example:", "例を試す："),
+        "Free, no login, and nothing on the website is changed. "
+        "Only check a website you own or have permission to check.",
+        "無料・ログイン不要。ウェブサイトには何も変更を加えません。"
+        "ご自身が所有する、または許可を得たウェブサイトだけを確認してください。"),
+    "try_example": ("See an example report", "レポートの例を見る"),
     "language": ("Language", "言語"),
     "what_we_check": ("What we check", "確認する項目"),
     "footer": (
@@ -114,7 +116,15 @@ TEXT = {
     "owner_dev": ("Website developer", "ウェブサイト開発者"),
     "owner_email": ("Email / DNS admin", "メール・DNS管理者"),
     "standards": ("Related standards", "関連する基準"),
-    "all_checks": ("All checks", "すべてのチェック"),
+    "to_fix": ("What to fix", "直す項目"),
+    "passed_checks": ("Already good ({count})", "問題なし（{count}項目）"),
+    "unknown_checks": ("Not checked ({count})", "未確認（{count}項目）"),
+    "platform": ("What is your website built with?", "ウェブサイトは何で作られていますか？"),
+    "platform_all": ("Not sure, show all", "わからない（すべて表示）"),
+    "copy_fixes": ("Copy fix list for my developer", "担当者に送る修正リストをコピー"),
+    "handoff_title": ("Website security fixes for {host}", "{host} のセキュリティ修正リスト"),
+    "handoff_score": ("Score: {score}/100", "スコア：{score}/100"),
+    "handoff_report": ("Full report:", "詳しいレポート："),
     "group_connection": ("Secure connection", "安全な接続"),
     "group_browser": ("Browser protection", "ブラウザの保護"),
     "group_email": ("Email protection", "メールの保護"),

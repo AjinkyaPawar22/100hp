@@ -140,6 +140,12 @@ class Scoring(unittest.TestCase):
             self.assertEqual(bad.top_fixes[0].id, "tls")
             self.assertNotIn("https", bad.badges)
 
+    def test_bad_certificate_on_a_site_too_slow_to_read(self):
+        page = Page(Target("https", "example.com"), None, None, "expired")
+        slow = build_report(page, True, "example.com", ["v=spf1 -all"], ["v=DMARC1; p=reject"], NOW)
+        self.assertEqual((slow.score, slow.count(UNKNOWN)), (39, 7))
+        self.assertEqual([r.id for r in slow.issues], ["tls"])
+
     def test_certificate_expiring_soon(self):
         self.assertEqual(report(days=14).get("tls").status, WARN)
         self.assertEqual(report(days=15).get("tls").status, PASS)

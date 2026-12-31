@@ -250,6 +250,8 @@ DETAILS = {
     "dmarc_value": ("{domain}: {value}", "{domain}：{value}"),
     "dmarc_invalid": ("The record for {domain} has no valid policy.",
                       "{domain} のレコードに有効なポリシーがありません。"),
+    "headers_unknown": ("The website was too slow to answer. This does not affect your score.",
+                        "応答が遅く、確認できませんでした。スコアには影響しません。"),
     "dns_unknown": ("The DNS lookup failed. This does not affect your score.",
                     "DNSを確認できませんでした。スコアには影響しません。"),
     "email_shared": ("Not checked: this address belongs to a hosting service. Does not affect your score.",

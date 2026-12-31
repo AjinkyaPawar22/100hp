@@ -21,6 +21,7 @@ TEXT = {
         "無料・ログイン不要。ウェブサイトには何も変更を加えません。"
         "ご自身が所有する、または許可を得たウェブサイトだけを確認してください。"),
     "try_example": ("See an example report", "レポートの例を見る"),
+    "theme_switch": ("Switch between light and dark mode", "ライトモードとダークモードを切り替える"),
     "language": ("Language", "言語"),
     "what_we_check": ("What we check", "確認する項目"),
     "footer": (
@@ -121,6 +122,52 @@ TEXT = {
     "platform": ("What is your website built with?", "ウェブサイトは何で作られていますか？"),
     "platform_all": ("Not sure, show all", "わからない（すべて表示）"),
     "copy_fixes": ("Copy fix list for my developer", "担当者に送る修正リストをコピー"),
+    "help_title": ("Need help with your quests?", "クエストを手伝ってもらう"),
+    "help_text": (
+        "Copy your results and paste them into any AI chat you already use, such as Claude, ChatGPT "
+        "or Gemini. It can guide you step by step. We do not send anything to an AI.",
+        "結果をコピーして、いつも使っているAIチャット（Claude、ChatGPT、Geminiなど）に貼り付けると、"
+        "手順を1つずつ教えてもらえます。このサイトからAIへの送信はありません。"),
+    "copy_ai": ("Copy for my AI", "AI用にコピー"),
+    "copied_ai": ("Copied! Now paste it into your AI", "コピーしました！AIに貼り付けてください"),
+    "ai_request": (
+        "Please help me fix the security settings of my website. I am not a technical person. "
+        "Below are the results of a check of its public settings.",
+        "私のウェブサイトのセキュリティ設定を直すのを手伝ってください。私は技術者ではありません。"
+        "以下は、公開設定をチェックした結果です。日本語で答えてください。"),
+    "ai_rules": ("How to help me", "手伝い方のお願い"),
+    "ai_rule_steps": (
+        "Explain each problem in simple words, then guide me one step at a time. Wait until I say it is done.",
+        "問題をやさしい言葉で説明し、手順を1つずつ案内してください。私が「できた」と言うまで待ってください。"),
+    "ai_rule_order": ("Start with problem 1. The list is in order of importance.",
+                      "問題1から始めてください。大切な順に並んでいます。"),
+    "ai_rule_ask": (
+        "If you need to know my hosting, DNS or email provider, ask me. If you are not sure where a "
+        "setting is, say so instead of guessing.",
+        "サーバー、DNS、メールのサービス名が必要なら質問してください。設定の場所に自信がないときは、"
+        "推測せずにそう伝えてください。"),
+    "ai_rule_backup": ("Before each change, tell me how to undo it, and warn me if it could break my website or email.",
+                       "変更の前に元に戻す方法を教え、サイトやメールが止まるおそれがあれば警告してください。"),
+    "ai_rule_careful": (
+        "Test a Content Security Policy in report-only mode first. Do not make DMARC stricter until I "
+        "have checked that my real email passes.",
+        "CSPはまずレポート専用モードで試してください。DMARCは、正規のメールが合格すると確認できるまで"
+        "厳しくしないでください。"),
+    "ai_rule_secrets": ("Never ask me for passwords, API keys or private customer data.",
+                        "パスワード、APIキー、顧客の個人情報は絶対に聞かないでください。"),
+    "ai_rule_verify": ("After each fix, tell me how to check that it worked.",
+                       "修正のたびに、うまくいったか確認する方法を教えてください。"),
+    "ai_site": ("My website", "私のウェブサイト"),
+    "ai_platform": ("Built with", "使っているもの"),
+    "ai_platform_unknown": ("I do not know, please ask me", "わかりません。質問してください"),
+    "ai_score": ("Security score", "セキュリティスコア"),
+    "ai_problems": ("Problems to fix, most important first", "直す問題（大切な順）"),
+    "ai_status": ("Status and points lost", "状態と減点"),
+    "ai_found": ("What was found", "確認結果"),
+    "ai_why": ("Why it matters", "大切な理由"),
+    "ai_goal": ("Goal", "目標"),
+    "ai_good": ("Already good, please do not change", "問題なし（変更しないでください）"),
+    "ai_unknown": ("Could not be checked", "確認できなかった項目"),
     "handoff_title": ("Website security fixes for {host}", "{host} のセキュリティ修正リスト"),
     "handoff_score": ("Health: {score}/100 HP", "体力：{score}/100 HP"),
     "handoff_report": ("Full report:", "詳しいレポート："),

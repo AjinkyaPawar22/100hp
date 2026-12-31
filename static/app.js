@@ -71,7 +71,7 @@ const copyText = async (trigger, value) => {
   setTimeout(() => {
     trigger.textContent = original;
     trigger.disabled = false;
-  }, 1600);
+  }, 2400);
 };
 
 document.querySelectorAll("[data-copy-code]").forEach((copy) => {
@@ -83,9 +83,31 @@ document.querySelectorAll("[data-copy-code]").forEach((copy) => {
 // Controls that only work with JavaScript stay hidden without it.
 document.querySelectorAll("[data-needs-js]").forEach((element) => { element.hidden = false; });
 
-document.querySelector("[data-copy-fixes]")?.addEventListener("click", (event) => {
-  const list = document.querySelector("#handoff-text").textContent;
-  copyText(event.currentTarget, `${list} ${window.location.href.split("#")[0]}`);
+document.querySelectorAll("[data-copy-from]").forEach((copy) => {
+  copy.addEventListener("click", () => {
+    const source = document.getElementById(copy.dataset.copyFrom);
+    const platform = document.querySelector("[data-platform-picker]")?.value
+      || source.dataset.unknownPlatform;
+    const report = source.textContent.replace("{platform}", platform);
+    copyText(copy, `${report} ${window.location.href.split("#")[0]}`);
+  });
+});
+
+// Light and dark mode. Follows the device until the visitor chooses.
+const root = document.documentElement;
+const deviceIsDark = window.matchMedia("(prefers-color-scheme: dark)");
+const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : deviceIsDark.matches);
+const colourBrowserBar = () => {
+  if (!root.dataset.theme) return;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+    meta.content = isDark() ? "#17123d" : "#63c1f5";
+  });
+};
+colourBrowserBar();
+document.querySelector("[data-theme-switch]").addEventListener("click", () => {
+  root.dataset.theme = isDark() ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch { /* private mode */ }
+  colourBrowserBar();
 });
 
 // Show only the fix steps for the visitor's platform, and remember the choice.

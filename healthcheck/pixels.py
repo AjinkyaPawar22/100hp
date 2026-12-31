@@ -58,6 +58,15 @@ CLOUD = (
     "cccccccccccccccc", ".ssssssssssssss.",
 )
 
+SUN = (
+    "....yyy....", ".y.......y.", "...yyyyy...", "..yyyyyyy..", "y.yyyyyyy.y", "y.yyyyyyy.y",
+    "y.yyyyyyy.y", "..yyyyyyy..", "...yyyyy...", ".y.......y.", "....yyy....",
+)
+MOON = (
+    "...kkkk....", "..kkkk.....", ".kkkk......", ".kkkk......", "kkkkk......", "kkkkk......",
+    "kkkkkk....k", ".kkkkkkkkkk", ".kkkkkkkkk.", "..kkkkkkk..", "....kkk....",
+)
+
 
 def sprite(rows, css):
     """Draw rows of palette letters. A dot is transparent."""
@@ -81,6 +90,11 @@ def heart():
 
 def cloud():
     return sprite(CLOUD, "cloud")
+
+
+def theme_icons():
+    """The moon shows in light mode and the sun in dark mode: what a click gives you."""
+    return sprite(MOON, "moon") + sprite(SUN, "sun")
 
 
 def lettering(value):

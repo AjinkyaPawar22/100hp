@@ -240,6 +240,8 @@ def check_dmarc(domain, records):
         name, _, value = part.partition("=")
         tags[name.strip().lower()] = value.strip().lower()
     policy, percent = tags.get("p"), tags.get("pct", "100")
+    if not re.fullmatch(r"[0-9]{1,3}", percent):
+        percent = "100"  # receivers ignore a value they cannot read
     if policy not in ("none", "quarantine", "reject"):
         return Result("dmarc", FAIL, "dmarc_invalid", {"domain": domain})
     value = f"p={policy}" + ("" if percent == "100" else f", pct={percent}")

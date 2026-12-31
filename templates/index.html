@@ -8,7 +8,8 @@
 {{ROBOTS}}
 <meta name="theme-color" content="#f6f8f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)">
-<meta property="og:title" content="{{TITLE}}">
+<meta property="og:site_name" content="{{SITE_NAME}}">
+<meta property="og:title" content="{{SITE_NAME}} - {{TITLE}}">
 <meta property="og:description" content="{{META_DESCRIPTION}}">
 <meta property="og:type" content="website">
 <link rel="icon" href="/static/favicon.svg?v={{ASSET_VERSION}}" type="image/svg+xml">
@@ -17,7 +18,7 @@
 </head>
 <body class="{{BODY_CLASS}}">
 <header class="topbar">
-  <a class="brand" href="/?lang={{LANG}}"><img src="/static/favicon.svg?v={{ASSET_VERSION}}" alt="" width="28" height="28">HealthCheck</a>
+  <a class="brand" href="/?lang={{LANG}}"><img src="/static/favicon.svg?v={{ASSET_VERSION}}" alt="" width="28" height="28">{{SITE_NAME}} <span>{{TITLE}}</span></a>
   <nav class="languages" aria-label="{{LANGUAGE}}">{{LANGUAGE_LINKS}}</nav>
 </header>
 <main>
@@ -40,6 +41,6 @@
 </div>
 {{CONTENT}}
 </main>
-<footer>{{FOOTER}}</footer>
+<footer><b>{{SITE_NAME}}</b> · {{FOOTER}}</footer>
 </body>
 </html>

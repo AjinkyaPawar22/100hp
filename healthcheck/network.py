@@ -16,7 +16,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from email.message import Message
 
-USER_AGENT = "WebsiteHealthCheck/1.0"
+USER_AGENT = "100HP/1.0"
 # Time limits in seconds. The slowest scan is HTTPS, then the HTTP fallback, then
 # both DNS providers: 14 + 5 + 2 * 3 = 25, inside the 30 allowed in vercel.json.
 HTTPS_BUDGET = 14

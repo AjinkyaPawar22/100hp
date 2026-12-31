@@ -1,5 +1,5 @@
 [project]
-name = "website-health-check"
+name = "100hp"
 version = "0.1.0"
 description = "100 HP: bilingual English and Japanese website security health check"
 requires-python = ">=3.12"

@@ -7,7 +7,7 @@ A simple English/Japanese website security checker by Ajinkya Pawar.
 
 小さな会社のための、わかりやすいウェブサイト セキュリティ健康診断です。
 
-**Live demo:** https://website-health-check-mu.vercel.app/
+**Live demo:** https://100hp.vercel.app/
 
 Built with Python, HTML, CSS, and JavaScript. Deployed on Vercel.
 

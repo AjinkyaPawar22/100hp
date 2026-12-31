@@ -1,109 +1,101 @@
 const form = document.querySelector("#check-form");
 const button = document.querySelector("#check-button");
 const input = document.querySelector("#url");
-const score = document.querySelector("[data-score]");
-const result = document.querySelector("#result");
+const progress = document.querySelector("#progress");
+const progressStep = document.querySelector("#progress-step");
+const buttonLabel = button.textContent;
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let stepTimer;
 
-document.querySelectorAll("[data-example]").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    if (!input) return;
-    input.value = chip.dataset.example;
-    input.focus();
+// Examples start a check straight away.
+document.querySelectorAll("[data-example]").forEach((example) => {
+  example.addEventListener("click", () => {
+    input.value = example.dataset.example;
+    form.requestSubmit();
   });
 });
 
-if (form && button) {
-  form.addEventListener("submit", () => {
-    if (input) input.value = input.value.trim();
-    form.setAttribute("aria-busy", "true");
-    button.disabled = true;
-    button.classList.add("is-checking");
-    button.textContent = button.dataset.checking;
-    const overlay = document.querySelector("#scan-overlay");
-    const stepEl = document.querySelector("#scan-step");
-    const bar = document.querySelector("#scan-bar");
-    const steps = (form.dataset.scanSteps || "").split("|").filter(Boolean);
-    if (overlay && stepEl && bar && steps.length) {
-      overlay.hidden = false;
-      let index = 0;
-      const showStep = () => {
-        stepEl.textContent = steps[Math.min(index, steps.length - 1)];
-        bar.style.width = `${Math.min(96, ((index + 1) / steps.length) * 100)}%`;
-        index += 1;
-      };
-      showStep();
-      window.setInterval(showStep, 650);
-    }
-  });
-}
+form.addEventListener("submit", () => {
+  input.value = input.value.trim();
+  button.disabled = true;
+  button.textContent = button.dataset.checking;
+  const steps = form.dataset.scanSteps.split("|");
+  let index = 0;
+  const showStep = () => {
+    progressStep.textContent = steps[Math.min(index, steps.length - 1)];
+    index += 1;
+  };
+  progress.hidden = false;
+  showStep();
+  clearInterval(stepTimer);
+  stepTimer = setInterval(showStep, 1100);
+});
 
-if (score) {
-  const target = Number(score.dataset.score);
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (Number.isFinite(target) && target > 0 && !reduceMotion) {
-    const started = performance.now();
-    const duration = 800;
-    const tick = (now) => {
-      const progress = Math.min((now - started) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      score.textContent = Math.round(target * eased);
-      if (progress < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+// The browser may restore a page mid-check when the visitor goes back.
+window.addEventListener("pageshow", () => {
+  clearInterval(stepTimer);
+  progress.hidden = true;
+  button.disabled = false;
+  button.textContent = buttonLabel;
+});
+
+const copyText = async (trigger, value) => {
+  const original = trigger.textContent;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    window.prompt(original, value);
+    return;
   }
-}
+  trigger.textContent = trigger.dataset.copied;
+  trigger.disabled = true;
+  setTimeout(() => {
+    trigger.textContent = original;
+    trigger.disabled = false;
+  }, 1600);
+};
 
-if (result) {
-  window.setTimeout(() => {
-    result.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, 250);
-}
-
-const copyButton = document.querySelector("[data-copy-result]");
-if (copyButton) {
-  copyButton.addEventListener("click", async () => {
-    const original = copyButton.textContent;
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      copyButton.textContent = copyButton.dataset.copied;
-    } catch {
-      copyButton.textContent = window.location.href;
-    }
-    window.setTimeout(() => { copyButton.textContent = original; }, 1800);
+document.querySelectorAll("[data-copy-code]").forEach((copy) => {
+  copy.addEventListener("click", () => {
+    copyText(copy, copy.parentElement.querySelector("code").textContent);
   });
-}
+});
+document.querySelector("[data-copy-link]")?.addEventListener("click", (event) => {
+  copyText(event.currentTarget, window.location.href.split("#")[0]);
+});
+document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
 
-const printButton = document.querySelector("[data-print-result]");
-if (printButton) printButton.addEventListener("click", () => window.print());
+// Tell screen reader users the report is ready.
+if (!window.location.hash) document.querySelector(".report h1")?.focus({ preventScroll: true });
 
-// Tiny celebration for Grade A scores. No library needed.
-if (score && Number(score.dataset.score) >= 90 &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+// Small celebration for grade A.
+const score = Number(document.querySelector("[data-score]")?.dataset.score);
+if (score >= 90 && !calm) {
   const canvas = document.createElement("canvas");
   canvas.className = "confetti";
-  document.body.appendChild(canvas);
-  const ctx = canvas.getContext("2d");
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
-  const colours = ["#4ade80", "#fafafa", "#60a5fa", "#facc15"];
-  const pieces = Array.from({ length: 90 }, () => ({
+  document.body.append(canvas);
+  const context = canvas.getContext("2d");
+  const colours = ["#4ade80", "#f2f5f3", "#facc15"];
+  const pieces = Array.from({ length: 80 }, () => ({
     x: Math.random() * canvas.width,
     y: -20 - Math.random() * canvas.height * 0.35,
-    size: 5 + Math.random() * 7,
+    size: 5 + Math.random() * 6,
     speed: 2 + Math.random() * 4,
-    drift: -1.5 + Math.random() * 3,
+    drift: Math.random() * 3 - 1.5,
     colour: colours[Math.floor(Math.random() * colours.length)],
   }));
   const started = performance.now();
   const draw = (now) => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    pieces.forEach((piece) => {
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    for (const piece of pieces) {
       piece.y += piece.speed;
       piece.x += piece.drift;
-      ctx.fillStyle = piece.colour;
-      ctx.fillRect(piece.x, piece.y, piece.size, piece.size * 0.62);
-    });
-    if (now - started < 2600) requestAnimationFrame(draw);
+      context.fillStyle = piece.colour;
+      context.fillRect(piece.x, piece.y, piece.size, piece.size * 0.6);
+    }
+    if (now - started < 2400) requestAnimationFrame(draw);
     else canvas.remove();
   };
   requestAnimationFrame(draw);

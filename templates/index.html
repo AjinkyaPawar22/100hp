@@ -3,79 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{TITLE}}</title>
+<title>{{PAGE_TITLE}}</title>
 <meta name="description" content="{{META_DESCRIPTION}}">
-<meta name="theme-color" content="#050505">
+{{ROBOTS}}
+<meta name="theme-color" content="#0c100e">
 <meta property="og:title" content="{{TITLE}}">
 <meta property="og:description" content="{{META_DESCRIPTION}}">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='none' stroke='%23fafafa' stroke-width='6'/%3E%3Cpath d='M21 33l8 8 15-17' fill='none' stroke='%234ade80' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/static/styles.css">
+<link rel="icon" href="/static/favicon.svg?v={{ASSET_VERSION}}" type="image/svg+xml">
+<link rel="stylesheet" href="/static/styles.css?v={{ASSET_VERSION}}">
+<script src="/static/app.js?v={{ASSET_VERSION}}" defer></script>
 </head>
-<body>
-<main>
+<body class="{{BODY_CLASS}}">
 <header class="topbar">
-  <div class="brand">HealthCheck <span>/ Security</span></div>
-  <nav class="lang-switch" aria-label="Language">
-    <a class="{{EN_ACTIVE}}" href="/?lang=en&url={{URL_ENCODED}}">English</a>
-    <a class="{{JA_ACTIVE}}" href="/?lang=ja&url={{URL_ENCODED}}">日本語</a>
-  </nav>
+  <a class="brand" href="/?lang={{LANG}}"><img src="/static/favicon.svg?v={{ASSET_VERSION}}" alt="" width="28" height="28">HealthCheck</a>
+  <nav class="languages" aria-label="{{LANGUAGE}}">{{LANGUAGE_LINKS}}</nav>
 </header>
-<div class="layout">
-<section>
-  <div class="eyebrow">{{FREE}}</div>
-  <h1>{{TITLE}}</h1>
-  <p class="subtitle">{{SUBTITLE}}</p>
-  <form id="check-form" method="get" data-scan-steps="{{SCAN_STEPS}}">
-    <input type="hidden" name="lang" value="{{LANG}}">
-    <input class="url-input" id="url" name="url" value="{{URL}}"
-      placeholder="example.com" aria-label="{{URL_LABEL}}" required
-      inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false">
-    <div class="form-row">
-      <label for="url">{{URL_LABEL}}</label>
-      <p>{{NOTE}}</p>
-    </div>
-    <div class="form-row">
-      <label>{{SAFE_PUBLIC}}</label>
-      <p>{{NO_LOGIN}} · EN / 日本語</p>
-    </div>
-    <div class="example-row">
-      <span>{{TRY_EXAMPLE}}</span>
-      <button type="button" class="example-chip" data-example="https://example.com">example.com</button>
-      <button type="button" class="example-chip" data-example="https://www.matchtokyo.com">matchtokyo.com</button>
-    </div>
+<main>
+{{INTRO}}
+<form id="check-form" method="get" action="/" data-scan-steps="{{SCAN_STEPS}}">
+  <input type="hidden" name="lang" value="{{LANG}}">
+  <label for="url">{{URL_LABEL}}</label>
+  <div class="field">
+    <input id="url" name="url" value="{{URL}}" placeholder="example.com" required maxlength="2048"
+      inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" {{ERROR_ATTRS}}>
     <button id="check-button" type="submit" data-checking="{{CHECKING}}">{{BUTTON}}</button>
-    <div class="trust-row" aria-label="Trust">
-      <span>✓ {{TRUST_CHECKS}}</span><span>✓ {{TRUST_TIME}}</span><span>✓ {{NO_LOGIN}}</span>
-    </div>
-  </form>
-  {{ERROR_HTML}}
-</section>
-<aside class="visual" aria-label="{{YOUR_SCORE}}">
-  <div class="ring-wrap">
-    <div class="ring {{SCORE_CLASS}}" style="--score:{{SCORE_PERCENT}}"></div>
-    <div class="ring-inner"><div class="ring-centre">
-      <small>{{YOUR_SCORE}}</small>
-      <strong data-score="{{SCORE_PERCENT}}">{{SCORE_VALUE}}</strong>
-      <span>{{GRADE_LABEL}} {{GRADE_VALUE}}</span>
-    </div></div>
   </div>
-  <div class="score-legend" aria-hidden="true">
-    <span>HTTPS</span><span>TLS</span><span>Headers</span><span>Cookies</span><span>Email</span>
-  </div>
-  <p class="caption">{{SCORE_CAPTION}}</p>
-</aside>
+  {{ERROR}}
+  <p class="note">{{NOTE}}</p>
+  {{EXAMPLES}}
+</form>
+<div id="progress" class="progress card" role="status" hidden>
+  <span id="progress-step"></span>
+  <div class="progress-track"><i></i></div>
 </div>
-<div id="scan-overlay" class="scan-overlay" hidden aria-live="polite">
-  <div class="scan-card">
-    <div class="scan-shield">🛡️</div>
-    <strong id="scan-step">Checking...</strong>
-    <div class="scan-track"><span id="scan-bar"></span></div>
-  </div>
-</div>
-{{RESULT_HTML}}
-<footer>{{FOOTER}}</footer>
+{{CONTENT}}
 </main>
-<script src="/static/app.js" defer></script>
+<footer>{{FOOTER}}</footer>
 </body>
 </html>

@@ -36,11 +36,12 @@ class Pages(unittest.TestCase):
         return response, response.read().decode("utf-8")
 
     def test_landing_in_both_languages(self):
-        for lang, title in (("en", "Is your website"), ("ja", "あなたのウェブサイト"), ("xx", "Is your website")):
+        for lang, title in (("en", "How much HP"), ("ja", "残りHPは"), ("xx", "How much HP")):
             response, body = self.request(lang=lang)
             self.assertEqual(response.status, 200)
             self.assertIn(title, body)
             self.assertNotIn("{{", body)
+            self.assertIn("100 HP", body)
 
     def test_reports_render(self):
         reports = [report(), report(pairs=(), spf=(), dmarc=()), report(domain=None),
@@ -51,7 +52,7 @@ class Pages(unittest.TestCase):
                     response, body = self.request(url=f"site{index}.com", lang=lang)
                     self.assertEqual(response.status, 200)
                     self.assertEqual(len(re.findall(r'id="check-\w+"', body)) - 2, 11)
-                    self.assertIn(f'stroke-dasharray="{item.score} 100"', body)
+                    self.assertIn(f'class="hp-value" width="{item.score}"', body)
                     self.assertNotRegex(body, r"\{(domain|days|value|points)\}|\{\{")
                     self.assertNotIn(" style=", body)  # blocked by our own CSP
 

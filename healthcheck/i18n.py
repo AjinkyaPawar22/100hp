@@ -4,11 +4,14 @@ LANGUAGES = ("en", "ja")
 
 TEXT = {
     # Page
+    "site_name": ("100 HP", "100 HP"),
     "title": ("Website Security Health Check", "ウェブサイト セキュリティ健康診断"),
-    "headline": ("Is your website set up safely?", "あなたのウェブサイト、安全に設定できていますか？"),
+    "headline": ("How much HP does your website have?", "あなたのサイト、残りHPは？"),
     "subtitle": (
-        "Enter your address to check 11 public security settings, and learn what to fix first.",
-        "URLを入力すると、公開されている11項目のセキュリティ設定を確認し、最初に直すべき点をお伝えします。"),
+        "Every website starts with 100 HP. Weak security settings take some away. "
+        "Enter your address to see what is left, and how to win it back.",
+        "どのサイトも最初は100 HP。セキュリティ設定が弱いと、HPが減ります。"
+        "URLを入力して、残りのHPと回復方法を確認しましょう。"),
     "url_label": ("Website address", "ウェブサイトのURL"),
     "button": ("Check now", "チェックする"),
     "checking": ("Checking...", "確認中..."),
@@ -60,7 +63,7 @@ TEXT = {
     "result_for": ("Report for", "チェック結果"),
     "checked_at": ("Checked", "確認日時"),
     "grade": ("Grade", "評価"),
-    "out_of": ("out of 100", "100点満点"),
+    "hp_label": ("Website health: {score} out of 100 HP", "ウェブサイトの体力：100 HP中 {score} HP"),
     "status_pass": ("Pass", "合格"),
     "status_warn": ("Improve", "改善できます"),
     "status_fail": ("Needs fix", "要改善"),
@@ -83,7 +86,7 @@ TEXT = {
     "rank_c": ("Defender", "ディフェンダー"),
     "rank_d": ("Trainee", "トレーニー"),
     "rank_f": ("Rookie", "ルーキー"),
-    "badges": ("Badges earned", "獲得バッジ"),
+    "badges": ("Badges unlocked", "獲得バッジ"),
     "badge_https": ("HTTPS Hero", "HTTPSヒーロー"),
     "badge_headers": ("Header Master", "ヘッダーマスター"),
     "badge_cookies": ("Cookie Guard", "Cookieガード"),
@@ -101,7 +104,7 @@ TEXT = {
     "impact_high": (
         "Fix these before spending on ads or new features.",
         "広告や新機能にお金をかける前に、まず直してください。"),
-    "this_week": ("Fix this week", "今週直す"),
+    "this_week": ("Restore HP this week", "今週回復する"),
     "this_month": ("Then this month", "今月中に"),
     "week_none": ("Nothing to fix. Check again after website or email changes.",
                   "直す項目はありません。ウェブサイトやメールを変更したら再確認してください。"),
@@ -112,7 +115,7 @@ TEXT = {
         "DMARCレポートを確認しながら、p=noneからp=quarantine、最後にp=rejectへ進めてください。"),
     "month_general": ("Check again after the fixes, save the report and plan the next check.",
                       "修正後に再チェックし、レポートを保存して、次回の確認を予定してください。"),
-    "points": ("+{points} points", "+{points}点"),
+    "points": ("+{points} HP", "+{points} HP"),
     "owner_dev": ("Website developer", "ウェブサイト開発者"),
     "owner_email": ("Email / DNS admin", "メール・DNS管理者"),
     "standards": ("Related standards", "関連する基準"),
@@ -123,7 +126,7 @@ TEXT = {
     "platform_all": ("Not sure, show all", "わからない（すべて表示）"),
     "copy_fixes": ("Copy fix list for my developer", "担当者に送る修正リストをコピー"),
     "handoff_title": ("Website security fixes for {host}", "{host} のセキュリティ修正リスト"),
-    "handoff_score": ("Score: {score}/100", "スコア：{score}/100"),
+    "handoff_score": ("Health: {score}/100 HP", "体力：{score}/100 HP"),
     "handoff_report": ("Full report:", "詳しいレポート："),
     "group_connection": ("Secure connection", "安全な接続"),
     "group_browser": ("Browser protection", "ブラウザの保護"),

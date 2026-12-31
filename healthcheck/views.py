@@ -32,16 +32,19 @@ def fill(template, values):
     return re.sub(r"\{\{(\w+)\}\}", lambda match: values[match.group(1)], template)
 
 
-def ring_html(report, lang):
+def hp_html(report, lang):
+    """A game-style health bar: 20 blocks worth 5 HP each."""
     level = {"low": "good", "medium": "mid", "high": "bad"}[report.risk]
-    return f"""<div class="ring {level}">
-  <svg viewBox="0 0 120 120" aria-hidden="true">
-    <circle class="ring-track" cx="60" cy="60" r="54"/>
-    <circle class="ring-value" cx="60" cy="60" r="54" pathLength="100"
-      stroke-dasharray="{report.score} 100" transform="rotate(-90 60 60)"/>
+    blocks = "".join(f'<rect x="{x}" width="4.2" height="8"/>' for x in range(0, 100, 5))
+    return f"""<div class="hp {level}" role="img" aria-label="{esc(text('hp_label', lang, score=report.score))}">
+  <p class="hp-number"><strong data-score="{report.score}">{report.score}</strong><span>/100 HP</span></p>
+  <svg viewBox="0 0 99.2 8" aria-hidden="true">
+    <clipPath id="hp-blocks">{blocks}</clipPath>
+    <g clip-path="url(#hp-blocks)">
+      <rect class="hp-track" width="100" height="8"/>
+      <rect class="hp-value" width="{report.score}" height="8"/>
+    </g>
   </svg>
-  <div class="ring-text"><strong data-score="{report.score}">{report.score}</strong>
-    <span>{esc(text('out_of', lang))}</span></div>
 </div>"""
 
 
@@ -67,7 +70,7 @@ def summary_html(report, lang):
         if badges else ""
     )
     return f"""<section class="summary card">
-  {ring_html(report, lang)}
+  {hp_html(report, lang)}
   <div class="summary-text">
     <p class="grade">{esc(text('grade', lang))} <b>{report.grade.upper()}</b>
       <span>{esc(text('rank', lang))}: {esc(text(f'rank_{report.grade}', lang))}</span></p>
@@ -227,10 +230,12 @@ def render_page(lang, url="", report=None, error=""):
         current = ' aria-current="true"' if code == lang else ""
         return f'<a href="/?{esc(query)}" lang="{code}" hreflang="{code}"{current}>{label}</a>'
 
+    name = text("site_name", lang)
     host = urllib.parse.urlsplit(report.url).hostname if report else ""
     return fill(TEMPLATE, {
         "LANG": lang,
-        "PAGE_TITLE": esc(f"{host} - {text('title', lang)}" if host else text("title", lang)),
+        "PAGE_TITLE": esc(f"{host} - {name}" if host else f"{name} - {text('title', lang)}"),
+        "SITE_NAME": esc(name),
         "TITLE": esc(text("title", lang)),
         "META_DESCRIPTION": esc(text("meta_description", lang)),
         "ROBOTS": '<meta name="robots" content="noindex">' if url else "",

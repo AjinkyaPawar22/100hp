@@ -1,4 +1,7 @@
-# Website Security Health Check
+# 100 HP
+
+**Website security health check.** Every website starts with 100 HP, and weak
+settings take some away. In Japan, "HP" is also short for "homepage".
 
 A simple English/Japanese website security checker by Ajinkya Pawar.
 

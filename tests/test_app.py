@@ -52,7 +52,7 @@ class Pages(unittest.TestCase):
                     response, body = self.request(url=f"site{index}.com", lang=lang)
                     self.assertEqual(response.status, 200)
                     self.assertEqual(len(re.findall(r'id="check-\w+"', body)) - 2, 11)
-                    self.assertIn(f'class="hp-value" width="{item.score}"', body)
+                    self.assertIn(f'class="bar-value" width="{item.score}"', body)
                     self.assertNotRegex(body, r"\{(domain|days|value|points)\}|\{\{")
                     self.assertNotIn(" style=", body)  # blocked by our own CSP
 

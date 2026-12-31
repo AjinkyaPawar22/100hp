@@ -2,7 +2,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from email.message import Message
 
-from healthcheck import checks, guides, i18n
+from healthcheck import checks, guides, i18n, pixels
 from healthcheck.checks import FAIL, PASS, UNKNOWN, WARN
 from healthcheck.network import Page, Target
 from healthcheck.report import build_report
@@ -158,6 +158,27 @@ class Scoring(unittest.TestCase):
         self.assertEqual(report(redirects=False).get("https").status, WARN)
         self.assertEqual(report(redirects=None).get("https").status, PASS)
         self.assertEqual(report(scheme="http").get("https").status, FAIL)
+
+
+class GroupScores(unittest.TestCase):
+    def test_group_scores(self):
+        self.assertEqual(report().group_score("email"), 100)
+        self.assertEqual(report(dmarc=()).group_score("email"), 50)
+        self.assertIsNone(report(domain=None).group_score("email"))
+
+
+class Lettering(unittest.TestCase):
+    def test_letters_are_drawn_and_readable_as_text(self):
+        drawn = pixels.lettering("100 HP")
+        self.assertEqual(drawn.count("<svg"), 2)
+        self.assertIn('<span class="sr">100 HP</span>', drawn)
+        self.assertEqual(pixels.lettering("残り<HP>"), "残り&lt;HP&gt;")
+
+    def test_sprites_are_even(self):
+        for mood in pixels.FACES:
+            for row in pixels.HERO_TOP + pixels.FACES[mood] + pixels.HERO_BOTTOM:
+                self.assertEqual(len(row), 16)
+        self.assertEqual({len(row) for row in pixels.HEART}, {11})
 
 
 class Translations(unittest.TestCase):
